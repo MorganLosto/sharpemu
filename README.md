@@ -34,6 +34,64 @@ SPDX-License-Identifier: GPL-2.0-or-later
 > [!WARNING]  
 > SharpEmu is an experimental PS5 emulator developed from scratch in C#. The current focus is on accuracy and infrastructure setup rather than game-specific compatibility.
 
+## Gen5 Compatibility Branch Status
+
+> [!IMPORTANT]
+> The `gen5-compatibility` branch contains experimental, general-purpose Gen5
+> compatibility work. These changes are not title-ID checks, guest-address
+> hardcodes, or claims of full game compatibility.
+
+Implemented and tested improvements include:
+
+* Cross-region virtual-memory reads, writes, comparisons, copies, and access
+  validation across adjacent mapped regions
+* Corrected AudioOut2 ABI handling and opt-in per-context queue accounting
+* ACM and AJM batch submission, completion, statistics, memory registration,
+  and context-lifetime behavior
+* More reliable pthread mutex identity resolution for pointer-indirect and
+  guest-initialized mutex objects
+* Complete `sceVideoOutGetFlipStatus` structure handling and tracked flip state
+* Additional deterministic kernel, NP, trophy, and live-streaming compatibility
+  exports
+* AGC hull-shader register mapping, tessellation-form primitive-state support,
+  corrected interpolant linkage output sizing, and `sceAgcDcbCondExec`
+  command encoding
+* Focused regression coverage for the memory, audio, synchronization, VideoOut,
+  NP, ACM, AJM, and AGC changes
+
+### Current validation title
+
+The current test title is **Ghost of Yōtei**:
+
+* Title ID: `PPSA26344`
+* Tested version: `01.008.000`
+* Current result: stable engine initialization during a five-minute bounded run
+* Rendering status: VideoOut buffers are registered, but no guest
+  `sceVideoOutSubmitFlip` has been observed yet
+* Display status: the visible splash is still host-generated and is not yet a
+  confirmed game-rendered frame
+
+Ghost of Yōtei is being used as a validation case for the branch. The
+implementations remain general emulator fixes and do not check the title ID,
+hardcode guest addresses, or force title-specific success paths.
+
+Current verification status:
+
+* **577 tests passed, 0 failed**
+* A five-minute Ghost of Yōtei validation run completed without a guest crash,
+  unhandled exception, or Vulkan device loss and ended only when the host
+  timeout requested shutdown
+* The title reaches engine initialization, registers VideoOut buffers, and
+  submits early AGC compute work
+* Several AGC compute submissions remain suspended while waiting for
+  synchronization-label values whose producing command has not yet been
+  observed or executed
+
+The next investigation area is AGC/PM4 synchronization: suspended compute queues
+are waiting on label values whose producing memory-write or signal command has
+not yet been observed or executed. The intended fix is general command
+semantics and queue wake-up behavior, not forcing label values for one title.
+
 ## Info
 
 SharpEmu is an emulator project currently in its early stages of development.
